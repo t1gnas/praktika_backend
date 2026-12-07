@@ -1,0 +1,50 @@
+# --- Secrets ---
+db/password.txt
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# --- Go ---
+# Binaries
+/bin/
+/dist/
+/server
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+
+# Test output
+*.test
+*.out
+coverage.*
+*.coverprofile
+profile.cov
+
+# Workspace files
+go.work
+go.work.sum
+
+# Vendored deps (remove this line if you commit vendor/)
+/vendor/
+
+# --- Editors / IDEs ---
+.vscode/*
+!.vscode/settings.json
+!.vscode/launch.json
+!.vscode/extensions.json
+.idea/
+*.swp
+*.swo
+*~
+
+# --- OS ---
+.DS_Store
+Thumbs.db
+
+# --- Logs / temp ---
+*.log
+tmp/
