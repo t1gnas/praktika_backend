@@ -16,6 +16,9 @@ import (
 func main() {
 	ctx := context.Background()
 	databaseURL := os.Getenv("DATABASE_URL")
+	if databaseURL == "" {
+		log.Fatal("DATABASE_URL is not set")
+	}
 	port := os.Getenv("PORT")
 	if port == "" {
 		port = "8080"
