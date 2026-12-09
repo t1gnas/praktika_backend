@@ -9,3 +9,8 @@ type Score struct {
 	Mistakes  int    `db:"mistakes"`
 	CreatedAt string `db:"created_at"`
 }
+
+type LeaderboardFilter struct {
+	Top  int
+	User string
+}

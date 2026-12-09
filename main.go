@@ -3,14 +3,16 @@ package main
 import (
 	"context"
 	"log"
-	"net/http"
 	"os"
+	"time"
 
+	"praktika_backend/internal/domain/usecase"
+	"praktika_backend/internal/handler"
+	"praktika_backend/internal/repository"
 	"praktika_backend/migrations"
 
 	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/jackc/pgx/v5/stdlib"
-	"github.com/pressly/goose/v3"
+	"github.com/labstack/echo/v4"
 )
 
 func main() {
@@ -21,7 +23,7 @@ func main() {
 	}
 	port := os.Getenv("PORT")
 	if port == "" {
-		port = "8080"
+		port = "3000"
 	}
 
 	pool, err := pgxpool.New(ctx, databaseURL)
@@ -30,29 +32,30 @@ func main() {
 	}
 	defer pool.Close()
 
-	if err := runMigrations(ctx, pool); err != nil {
+	if err := pool.Ping(ctx); err != nil {
+		log.Fatalf("cannot reach database: %v", err)
+	}
+
+	if err := migrations.Up(ctx, pool); err != nil {
 		log.Fatalf("migrations: %v", err)
 	}
 
-	mux := http.NewServeMux()
-	mux.HandleFunc("GET /health", func(w http.ResponseWriter, r *http.Request) {
-		w.Write([]byte("ok"))
-	})
-
-	log.Printf("listening on :%s", port)
-	if err := http.ListenAndServe(":"+port, mux); err != nil {
-		log.Fatal(err)
+	now := func() string {
+		return time.Now().UTC().Format(time.RFC3339)
 	}
-}
 
-func runMigrations(ctx context.Context, pool *pgxpool.Pool) error {
-	db := stdlib.OpenDBFromPool(pool)
-	defer db.Close()
-
-	provider, err := goose.NewProvider(goose.DialectPostgres, db, migrations.FS)
-	if err != nil {
-		return err
+	scores := repository.NewScoreRepository(pool)
+	scoreHandler := &handler.ScoreHandler{
+		Validator: handler.NewValidator(),
+		ScoreUC:   &usecase.ScoreUseCase{Scores: scores, Now: now},
 	}
-	_, err = provider.Up(ctx)
-	return err
+
+	e := echo.New()
+	e.HideBanner = true
+	e.HTTPErrorHandler = handler.HTTPErrorHandler
+
+	e.POST("/v1/scores", scoreHandler.SubmitScore)
+	e.GET("/v1/scores", scoreHandler.GetLeaderboard)
+
+	log.Fatal(e.Start(":" + port))
 }

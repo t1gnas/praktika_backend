@@ -1,51 +1,41 @@
-package repository
+package handler
 
 import (
-	"context"
-	"fmt"
-	"praktika_backend/internal/domain"
+	"net/http"
+	"praktika_backend/internal/domain/usecase"
+	"praktika_backend/internal/handler/dto"
+	"strings"
 
-	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/go-playground/validator/v10"
+	"github.com/labstack/echo/v4"
 )
 
-type ScoreRepository struct {
-	pool *pgxpool.Pool
+type ScoreHandler struct {
+	Validator *validator.Validate
+	ScoreUC   *usecase.ScoreUseCase
 }
 
-func NewScoreRepository(pool *pgxpool.Pool) *ScoreRepository {
-	return &ScoreRepository{pool: pool}
-}
+func (h *ScoreHandler) SubmitScore(c echo.Context) error {
+	name := strings.TrimSpace(c.Request().Header.Get("X-User-Name"))
+	if err := h.Validator.Var(name, "required,max=20,alpha"); err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, validationMessage(err, "X-User-Name header"))
+	}
 
-func (r *ScoreRepository) CreateScore(ctx context.Context, s domain.Score) (domain.Score, error) {
-	rows, err := r.pool.Query(ctx,
-		`INSERT INTO scores (user_name, average, best, worst, mistakes, created_at)
-	VALUES ($1, $2, $3, $4, $5, $6)
-	RETURNING id, user_name, average, best, worst, mistakes, created_at`,
-		s.UserName, s.Average, s.Best, s.Worst, s.Mistakes, s.CreatedAt)
-	if err != nil {
-		return domain.Score{}, fmt.Errorf("%w: create score: %w", domain.ErrDatabase, err)
+	var req dto.SubmitScoreRequest
+	if err := c.Bind(&req); err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, "body must be valid JSON with integer values")
 	}
-	saved, err := pgx.CollectOneRow(rows, pgx.RowToStructByName[domain.Score])
-	if err != nil {
-		return domain.Score{}, fmt.Errorf("%w: create score :%w", domain.ErrDatabase, err)
+	if err := h.Validator.Struct(req); err != nil {
+		return echo.NewHTTPError(http.StatusBadRequest, validationMessage(err, "body"))
 	}
-	return saved, nil
-}
 
-func (r *ScoreRepository) Leaderboard(ctx context.Context, limit int) ([]domain.Score, error) {
-	rows, err := r.pool.Query(ctx,
-		`SELECT id, user_name, average, best, worst, mistakes, created_at
-	FROM scores
-	ORDER BY average ASC, id ASC
-	LIMIT 1`,
-		limit)
+	score := req.ToDomain()
+	score.UserName = name
+
+	saved, err := h.ScoreUC.Submit(c.Request().Context(), score)
 	if err != nil {
-		return nil, fmt.Errorf("%w: leaderboard: %w", domain.ErrDatabase, err)
+		return err
 	}
-	scores, err := pgx.CollectRows(rows, pgx.RowToStructByName[domain.Score])
-	if err != nil {
-		return nil, fmt.Errorf("%w: leaderboard: %w", domain.ErrDatabase, err)
-	}
-	return scores, nil
-}
+	return c.JSON(http.StatusCreated, dto.NewScoreResponse(saved))
+}                                                           // POST /v1/scores
+func (h *ScoreHandler) GetLeaderboard(c echo.Context) error { return nil } // GET /v1/scores
