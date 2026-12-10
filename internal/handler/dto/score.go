@@ -39,3 +39,28 @@ func NewScoreResponse(s domain.Score) ScoreResponse {
 		CreatedAt: s.CreatedAt,
 	}
 }
+
+type LeaderboardFilter struct {
+	Top  int    `query:"top" validate:"gte=0,lte=50"`
+	User string `query:"user" validate:"omitempty,max=20,alpha"`
+}
+
+func (r LeaderboardFilter) ToDomain() domain.LeaderboardFilter {
+	top := r.Top
+	if top == 0 {
+		top = 10
+	}
+	return domain.LeaderboardFilter{Top: top, User: r.User}
+}
+
+type LeaderboardResponse struct {
+	Scores []ScoreResponse `json:"scores"`
+}
+
+func NewLeaderboardResponse(scores []domain.Score) LeaderboardResponse {
+	resp := LeaderboardResponse{Scores: make([]ScoreResponse, 0, len(scores))}
+	for _, s := range scores {
+		resp.Scores = append(resp.Scores, NewScoreResponse(s))
+	}
+	return resp
+}

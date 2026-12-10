@@ -6,8 +6,6 @@ import (
 	"log/slog"
 	"net/http"
 
-	"praktika_backend/internal/domain"
-
 	"github.com/labstack/echo/v4"
 )
 
@@ -29,12 +27,8 @@ func HTTPErrorHandler(err error, c echo.Context) {
 
 func statusAndMessage(err error) (int, string) {
 	var httpErr *echo.HTTPError
-	switch {
-	case errors.As(err, &httpErr):
+	if errors.As(err, &httpErr) {
 		return httpErr.Code, fmt.Sprint(httpErr.Message)
-	case errors.Is(err, domain.ErrDatabase):
-		return http.StatusInternalServerError, "internal server error"
-	default:
-		return http.StatusInternalServerError, "internal server error"
 	}
+	return http.StatusInternalServerError, "internal server error"
 }
