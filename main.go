@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"log"
+	"net/http"
 	"os"
 	"time"
 
@@ -10,6 +11,8 @@ import (
 	"praktika_backend/internal/handler"
 	"praktika_backend/internal/repository"
 	"praktika_backend/migrations"
+
+	"github.com/labstack/echo/v4/middleware"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/labstack/echo/v4"
@@ -53,6 +56,12 @@ func main() {
 	e := echo.New()
 	e.HideBanner = true
 	e.HTTPErrorHandler = handler.HTTPErrorHandler
+
+	e.Use(middleware.CORSWithConfig(middleware.CORSConfig{
+		AllowOrigins: []string{"http://localhost:5173", "http://localhost:8080"},
+		AllowMethods: []string{http.MethodGet, http.MethodPost},
+		AllowHeaders: []string{echo.HeaderContentType, "X-User-Name"},
+	}))
 
 	e.POST("/v1/scores", scoreHandler.SubmitScore)
 	e.GET("/v1/scores", scoreHandler.GetLeaderboard)

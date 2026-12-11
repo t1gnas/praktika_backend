@@ -5,7 +5,7 @@ import "praktika_backend/internal/domain"
 type SubmitScoreRequest struct {
 	Average  int `json:"average" validate:"required,gt=0,lte=60000"`
 	Best     int `json:"best" validate:"required,gt=0,lte=60000,ltefield=Average"`
-	Worst    int `json:"worst" validate:"required,gt=0,lte=60000,gtefield=Average"`
+	Worst    int `json:"worst" validate:"required,gt=0,lte=60000"`
 	Mistakes int `json:"mistakes" validate:"gte=0"`
 }
 
